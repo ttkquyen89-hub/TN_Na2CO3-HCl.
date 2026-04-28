@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng: Phản ứng giữa dung dịch HCl và Na₂CO₃</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect } = React;
+
+        // --- CÁC COMPONENT BIỂU TƯỢNG (ICONS) ---
+        const FlaskConical = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a2.24 2.24 0 0 0-1.15.54l-7 6A2.24 2.24 0 0 0 5 17.5V20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.5a2.24 2.24 0 0 0-.85-1.65l-7-6A2.24 2.24 0 0 0 10 9.31"/></svg>
+        );
+        const Beaker = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg>
+        );
+        const Droplet = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+        );
+        const CheckCircle2 = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const Play = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        );
+        const RotateCcw = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        );
+        const Info = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        );
+        const ArrowLeft = ({ className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        );
+
+        // --- COMPONENT CHÍNH ---
+        function App() {
+          const [step, setStep] = useState(0);
+          const [bubbles, setBubbles] = useState([]);
+          const [showBubbles, setShowBubbles] = useState(false);
+
+          useEffect(() => {
+            if (showBubbles) {
+              const newBubbles = Array.from({ length: 150 }).map((_, i) => {
+                const isEarly = i < 15;
+                const size = isEarly ? (0.4 + Math.random() * 0.5) : (0.5 + Math.random() * 2.2);
+                const delay = isEarly ? Math.random() * 1.5 : 1.5 + Math.random() * 4.5;
+                
+                return {
+                  id: i,
+                  cx: 185 + Math.random() * 30,
+                  cy: 235 + Math.random() * 60,
+                  r: size,
+                  delay: delay, 
+                  duration: 1.2 + Math.random() * 1.5,
+                  wobbleDist: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 3),
+                  wobbleDur: (0.4 + Math.random() * 0.8) + "s",
+                  opacity: 0.7 + Math.random() * 0.3
+                };
+              });
+              setBubbles(newBubbles);
+            } else {
+              setBubbles([]);
+            }
+          }, [showBubbles]);
+
+          useEffect(() => {
+            let bubbleTimer;
+            let stepTimer;
+            
+            if (step === 3) {
+              bubbleTimer = setTimeout(() => {
+                setShowBubbles(true);
+              }, 5800);
+
+              stepTimer = setTimeout(() => {
+                setStep(4);
+              }, 9500); 
+            } else if (step === 4) {
+              setShowBubbles(true);
+            } else {
+              setShowBubbles(false);
+            }
+            
+            return () => {
+              clearTimeout(bubbleTimer);
+              clearTimeout(stepTimer);
+            };
+          }, [step]);
+
+          const steps = [
+            { title: "Khởi tạo", desc: "Chuẩn bị dụng cụ và hóa chất sẵn sàng trên bàn thí nghiệm." },
+            { title: "Cho Na₂CO₃ vào", desc: "Rót khoảng 2ml dung dịch Na₂CO₃ (trong suốt) vào ống nghiệm." },
+            { title: "Chuẩn bị nhỏ HCl", desc: "Dùng ống hút nhỏ giọt lấy dung dịch axit HCl (0.1M)." },
+            { title: "Nhỏ HCl vào", desc: "Nhỏ từ từ dung dịch HCl vào ống nghiệm chứa Na₂CO₃." },
+            { title: "Quan sát hiện tượng", desc: "Phản ứng xảy ra mãnh liệt, tạo ra rất nhiều bọt khí không màu thoát ra khỏi dung dịch." }
+          ];
+
+          const handleNa2CO3Click = () => { if (step === 0) setStep(1); };
+          const handleHClClick = () => { if (step === 1) setStep(2); };
+          const handlePipetteClick = () => { if (step === 2) setStep(3); };
+          const handleNextStep = () => { if (step < steps.length - 1) setStep(step + 1); };
+          const handleReset = () => { setStep(0); };
+
+          return (
+            <div className="min-h-screen bg-slate-100 p-4 md:p-6 font-sans flex flex-col">
+              {/* Header */}
+              <div className="w-full text-center mb-6">
+                <h1 className="text-2xl md:text-3xl font-bold text-slate-800">Mô phỏng: Phản ứng giữa dung dịch HCl và Na₂CO₃</h1>
+                <p className="text-slate-600 mt-2">Phương trình hóa học: <span className="font-mono bg-white px-2 py-1 rounded shadow-sm">Na₂CO₃ + 2HCl → 2NaCl + CO₂↑ + H₂O</span></p>
+              </div>
+
+              <style dangerouslySetInnerHTML={{__html: `
+                @keyframes rise {
+                  0% { transform: translateY(0) scale(0.2); opacity: 0; }
+                  15% { opacity: var(--opacity); transform: translateY(-10px) scale(1); }
+                  85% { opacity: var(--opacity); transform: translateY(-70px) scale(1.1); }
+                  100% { transform: translateY(-100px) scale(1.3); opacity: 0; }
+                }
+                @keyframes wobble {
+                  0%, 100% { transform: translateX(0); }
+                  25% { transform: translateX(calc(var(--wobble-dist) * 1px)); }
+                  75% { transform: translateX(calc(var(--wobble-dist) * -1px)); }
+                }
+                @keyframes fall {
+                  0% { transform: translateY(0); opacity: 1; }
+                  90% { transform: translateY(110px); opacity: 1; }
+                  100% { transform: translateY(115px); opacity: 0; }
+                }
+                .bubble-rise {
+                  animation: rise var(--duration) infinite ease-in;
+                  animation-delay: var(--delay);
+                  animation-fill-mode: backwards;
+                }
+                .bubble-wobble {
+                  animation: wobble var(--wobble-dur) infinite ease-in-out;
+                  animation-delay: var(--delay);
+                  animation-fill-mode: backwards;
+                }
+                .drop-anim {
+                  animation: fall 1.2s 5 ease-in forwards;
+                }
+              `}} />
+
+              {/* Main Layout: 3 Columns */}
+              <div className="flex flex-col xl:flex-row gap-6 flex-1 max-w-7xl mx-auto w-full">
+                
+                {/* Left Column: Hóa chất */}
+                <div className="xl:w-1/4 w-full bg-white rounded-2xl shadow-lg p-5 border-t-4 border-blue-500 flex flex-col gap-6 select-none">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+                      <FlaskConical className="text-blue-500" />
+                      Hóa chất
+                    </h2>
+                    <div className="space-y-3 relative">
+                      <div onClick={handleHClClick} className={"flex items-start gap-3 p-3 rounded-lg border transition-all duration-300 " + (step === 1 ? "bg-blue-50 border-blue-400 ring-2 ring-blue-300 cursor-pointer shadow-md animate-pulse transform hover:scale-[1.02]" : step > 1 ? "bg-slate-50 border-slate-200 opacity-50" : "bg-white border-blue-100 opacity-60")}>
+                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold shrink-0">HCl</div>
+                        <div>
+                          <h3 className="font-semibold text-slate-800">Dung dịch HCl</h3>
+                          <p className="text-sm text-slate-600">Axit clohidric (0.1M).</p>
+                        </div>
+                      </div>
+
+                      <div onClick={handleNa2CO3Click} className={"flex items-start gap-3 p-3 rounded-lg border transition-all duration-300 " + (step === 0 ? "bg-indigo-50 border-indigo-400 ring-2 ring-indigo-300 cursor-pointer shadow-md animate-pulse transform hover:scale-[1.02]" : "bg-slate-50 border-slate-200 opacity-50")}>
+                        <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center shrink-0"><span className="text-indigo-600 font-bold text-xs">Na₂CO₃</span></div>
+                        <div>
+                          <h3 className="font-semibold text-slate-800">Dung dịch Na₂CO₃</h3>
+                          <p className="text-sm text-slate-600">Natri cacbonat (0.1M).</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Middle Column: Không gian thí nghiệm - NỀN ĐEN */}
+                <div className="xl:w-2/4 w-full bg-slate-950 rounded-2xl shadow-lg p-5 border-t-4 border-slate-400 relative flex flex-col items-center justify-center min-h-[500px] overflow-hidden">
+                  <h2 className="absolute top-5 left-5 text-xl font-bold text-white opacity-80 uppercase tracking-widest">Khu vực thao tác</h2>
+                  
+                  {step === 0 && (
+                    <div className="absolute top-[30%] left-4 bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-lg animate-bounce flex items-center gap-2 z-10 font-medium">
+                      <ArrowLeft size={20} /> Nhấp vào chai Na₂CO₃ bên trái
+                    </div>
+                  )}
+                  {step === 1 && (
+                    <div className="absolute top-[18%] left-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg animate-bounce flex items-center gap-2 z-10 font-medium">
+                      <ArrowLeft size={20} /> Nhấp vào chai HCl để lấy axit
+                    </div>
+                  )}
+
+                  <div className="relative w-full max-w-[400px] aspect-square flex items-center justify-center mt-8">
+                    <svg viewBox="0 0 400 400" className="w-full h-full drop-shadow-2xl select-none">
+                      <defs>
+                        <linearGradient id="glass" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="rgba(255,255,255,0.4)" />
+                          <stop offset="50%" stopColor="rgba(255,255,255,0.1)" />
+                          <stop offset="100%" stopColor="rgba(200,200,200,0.3)" />
+                        </linearGradient>
+                        <linearGradient id="liquidClear" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="rgba(255, 255, 255, 0.1)" />
+                          <stop offset="100%" stopColor="rgba(255, 255, 255, 0.15)" />
+                        </linearGradient>
+                        <clipPath id="liquidClip">
+                          <path d="M182,230 L182,300 A18,18 0 0,0 218,300 L218,230 Z" />
+                          <ellipse cx="200" cy="230" rx="18" ry="4" />
+                        </clipPath>
+                        <marker id="red-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                          <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444" />
+                        </marker>
+                        <marker id="white-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                          <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffffff" />
+                        </marker>
+                      </defs>
+
+                      {/* Desk line */}
+                      <rect x="50" y="320" width="300" height="4" rx="2" fill="#334155" />
+
+                      {/* Liquid inside Test Tube - Na2CO3 KHÔNG MÀU */}
+                      {step >= 1 && (
+                        <path d="M182,230 L182,300 A18,18 0 0,0 218,300 L218,230 Z" fill="url(#liquidClear)" className="transition-all duration-1000 ease-in-out" />
+                      )}
+                      {step >= 1 && (
+                        <ellipse cx="200" cy="230" rx="18" ry="4" fill="rgba(255,255,255,0.2)" />
+                      )}
+
+                      {/* Bubbles */}
+                      <g clipPath="url(#liquidClip)">
+                        {bubbles.map((b) => (
+                          <g key={b.id} className="bubble-rise" style={{ '--delay': `${b.delay}s`, '--duration': `${b.duration}s`, '--opacity': b.opacity }}>
+                            <g className="bubble-wobble" style={{ '--wobble-dist': b.wobbleDist, '--wobble-dur': b.wobbleDur }}>
+                              <circle cx={b.cx} cy={b.cy} r={b.r} fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.8)" strokeWidth={b.r < 1 ? "0.3" : "0.6"} />
+                              <circle cx={b.cx - b.r * 0.35} cy={b.cy - b.r * 0.35} r={b.r * 0.25} fill="#ffffff" />
+                            </g>
+                          </g>
+                        ))}
+                      </g>
+
+                      {/* Test Tube */}
+                      <path d="M180,120 L180,300 A20,20 0 0,0 220,300 L220,120" fill="url(#glass)" stroke="rgba(255,255,255,0.4)" strokeWidth="3" />
+                      <ellipse cx="200" cy="120" rx="22" ry="6" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="3" />
+
+                      {/* Pipette */}
+                      <g onClick={handlePipetteClick} className={"transition-transform duration-1000 ease-in-out " + (step === 2 ? "cursor-pointer" : "")} transform={step >= 2 ? (step === 4 ? "translate(-200, -200)" : "translate(0, 0)") : "translate(200, -200)"}>
+                        {step === 2 && <rect x="170" y="0" width="60" height="120" fill="transparent" />}
+                        <path d="M185,20 C185,10 215,10 215,20 L210,50 L190,50 Z" fill={step === 2 ? "#f87171" : "#ef4444"} className={step === 2 ? "animate-pulse" : ""} />
+                        <path d="M195,50 L205,50 L205,100 L202,110 L198,110 L195,100 Z" fill="url(#glass)" stroke="rgba(255,255,255,0.3)" strokeWidth="1" />
+                        <path d="M196,70 L204,70 L204,100 L202,108 L198,108 L196,100 Z" fill="rgba(255, 255, 255, 0.4)" stroke="rgba(255,255,255,0.2)" strokeWidth="0.5" />
+                        {step === 2 && (
+                          <g className="animate-bounce">
+                            <text x="225" y="30" fontSize="14" fill="#ef4444" fontWeight="bold">Nhấp để bóp ↓</text>
+                            <path d="M220,35 L210,45" stroke="#ef4444" strokeWidth="2" markerEnd="url(#red-arrow)" />
+                          </g>
+                        )}
+                        {step === 3 && (
+                          <circle cx="200" cy="115" r="4" fill="rgba(255, 255, 255, 0.8)" stroke="#cbd5e1" strokeWidth="1" className="drop-anim" />
+                        )}
+                      </g>
+
+                      {showBubbles && (
+                        <g className="animate-pulse">
+                          <text x="250" y="250" fontSize="14" fill="#ffffff" fontWeight="bold">Sủi bọt khí CO₂ ↑</text>
+                          <path d="M245,245 L225,255" stroke="#ffffff" strokeWidth="2" markerEnd="url(#white-arrow)" />
+                        </g>
+                      )}
+                    </svg>
+                  </div>
+
+                  <div className="absolute bottom-5 left-0 right-0 text-center px-4">
+                    <div className="inline-block bg-white text-slate-900 px-4 py-2 rounded-full text-sm font-bold shadow-lg transition-colors">
+                      Trạng thái: {step === 0 ? "Đang chờ thao tác..." : step === 3 && !showBubbles ? "Đang nhỏ axit (chờ 5 giọt)..." : step === 3 && showBubbles ? "Đang phản ứng..." : step === 4 ? "Phản ứng hoàn tất" : "Đang tiến hành..."}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Dụng cụ & Các bước */}
+                <div className="xl:w-1/4 w-full bg-white rounded-2xl shadow-lg p-5 border-t-4 border-emerald-500 flex flex-col gap-6">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+                      <Beaker className="text-emerald-500" /> Dụng cụ
+                    </h2>
+                    <ul className="space-y-2">
+                      <li className="flex items-center gap-2 text-slate-700 bg-slate-50 p-2 rounded border border-slate-100">
+                        <div className="w-2 h-8 rounded-full border-2 border-slate-400 bg-blue-50 shrink-0"></div>
+                        <span>Ống nghiệm thủy tinh</span>
+                      </li>
+                      <li className={"flex items-center gap-2 p-2 rounded border transition-colors " + (step >= 2 ? "bg-slate-50 border-slate-200 text-slate-400" : "bg-white border-slate-100 text-slate-700")}>
+                        <Droplet className={step >= 2 ? "text-slate-300" : "text-slate-400"} size={20} />
+                        <span>Ống hút nhỏ giọt (Pipette)</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="flex flex-col flex-1">
+                    <h2 className="text-xl font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+                      <CheckCircle2 className="text-emerald-500" /> Các bước tiến hành
+                    </h2>
+                    <div className="flex-1 space-y-4 relative">
+                      <div className="absolute left-4 top-2 bottom-6 w-0.5 bg-slate-200"></div>
+                      {steps.map((s, index) => (
+                        <div key={index} className={"relative pl-10 pr-3 py-3 rounded-lg transition-all duration-300 border " + (step === index ? "bg-emerald-50 border-emerald-200 shadow-sm" : step > index ? "opacity-50 border-transparent" : "opacity-30 border-transparent")}>
+                          <div className={"absolute left-[11px] top-4 w-4 h-4 rounded-full border-2 " + (step === index ? "bg-emerald-500 border-emerald-200 ring-4 ring-emerald-100" : step > index ? "bg-emerald-500 border-emerald-500" : "bg-white border-slate-300")}></div>
+                          <h3 className={"font-bold " + (step === index ? "text-emerald-700" : "text-slate-700")}>Bước {index}: {s.title}</h3>
+                          <p className="text-sm text-slate-600 mt-1">{s.desc}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-col gap-3 border-t pt-4">
+                    <button onClick={handleNextStep} disabled={step >= steps.length - 2} className={"flex items-center justify-center gap-2 w-full py-2 rounded-xl text-sm font-medium transition-all " + (step >= steps.length - 2 ? "bg-slate-50 text-slate-300 cursor-not-allowed hidden" : "bg-slate-100 hover:bg-slate-200 text-slate-600 active:scale-95")}>
+                      <Play size={16} /> Bỏ qua thao tác (Tiến tự động)
+                    </button>
+                    <button onClick={handleReset} className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition-all active:scale-95">
+                      <RotateCcw size={20} /> Làm lại từ đầu
+                    </button>
+                    {step === 4 && (
+                      <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-2 text-sm text-blue-800 animate-fade-in">
+                        <Info className="shrink-0 mt-0.5" size={18} />
+                        <p>Khí thoát ra làm sủi bọt chính là <strong>Carbon dioxide (CO₂)</strong> do phản ứng sinh ra axit yếu H₂CO₃ lập tức bị phân hủy.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
